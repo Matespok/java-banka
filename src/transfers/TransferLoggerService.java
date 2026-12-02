@@ -3,6 +3,8 @@ package transfers;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.google.inject.Inject;
+
 public class TransferLoggerService {
   private List<Transaction> allTransfers = new ArrayList<>();
 

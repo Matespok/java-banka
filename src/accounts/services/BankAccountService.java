@@ -1,11 +1,16 @@
 package accounts.services;
 
+import com.google.inject.Inject;
+import com.google.inject.Singleton;
+
 import accounts.*;
 import people.*;
 
+@Singleton
 public class BankAccountService implements IBankAccountService {
   private final BankAccountFactory factory;
 
+  @Inject
   public BankAccountService(BankAccountFactory factory) {
     this.factory = factory;
   }

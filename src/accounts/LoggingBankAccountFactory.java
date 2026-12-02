@@ -7,13 +7,17 @@ import people.*;
 
 import java.time.LocalTime;
 
+import com.google.inject.Inject;
+
 /**
  * LoggingBankAccountFactory
  */
 
 public class LoggingBankAccountFactory extends BankAccountFactory {
-    private final ConsoleNotifier notifier;
 
+    private ConsoleNotifier notifier;
+
+    @Inject
     public LoggingBankAccountFactory(BankAccountFactory originalBankAccountFactory, ConsoleNotifier consoleNotifier) {
         this.notifier = consoleNotifier;
     }

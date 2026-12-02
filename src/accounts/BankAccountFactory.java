@@ -2,6 +2,9 @@ package accounts;
 
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+
+import com.google.inject.Inject;
+
 import currency.Currency;
 import people.AccountOwner;
 
