@@ -1,29 +1,32 @@
-import di.Container;
-
 import com.google.inject.Inject;
 
 import accounts.BankAccount;
 import accounts.services.IBankAccountService;
 import currency.CurrencyService;
+import interests.InterestService;
 import people.AccountOwner;
 import people.AccountOwnerFactory;
 import transfers.TransferService;
 
 public class App {
 
+    private static final long INTEREST_INTERVAL_MS = 60_000L;
+
     private final IBankAccountService accountService;
     private final TransferService transferService;
     private final AccountOwnerFactory accountOwnerFactory;
     private final CurrencyService currencyService;
+    private final InterestService interestService;
 
     @Inject
     public App(IBankAccountService accountService, TransferService transferService,
-            AccountOwnerFactory accountOwnerFactory, CurrencyService currencyService) {
+            AccountOwnerFactory accountOwnerFactory, CurrencyService currencyService,
+            InterestService interestService) {
         this.accountService = accountService;
         this.transferService = transferService;
         this.accountOwnerFactory = accountOwnerFactory;
         this.currencyService = currencyService;
-
+        this.interestService = interestService;
     }
 
     public void run() {
@@ -33,13 +36,31 @@ public class App {
         BankAccount businessAccount = accountService.createBusinessAccount(owner1, 0.05);
         BankAccount studentAccount = accountService.createStudentAccount(owner2, "BME");
 
-        businessAccount.add(5000);
-        studentAccount.add(1000);
+        transferService.deposit(businessAccount, 5000);
+        transferService.deposit(studentAccount, 1000);
 
         transferService.transferMoney(500, businessAccount, studentAccount);
 
         printBalance("Zůstatek business", businessAccount, currencyService);
         printBalance("Zůstatek student", studentAccount, currencyService);
+
+        BankAccount savingsAccount = accountService.createSavingsAccount(owner2, 0.05);
+        BankAccount savingsAccount1 = accountService.createSavingsAccount(owner1, 0.04);
+        transferService.deposit(savingsAccount, 500);
+        transferService.deposit(savingsAccount1, 250);
+
+        while (true) {
+            interestService.applyInterest();
+            printBalance("Zůstatek spořicí 1", savingsAccount, currencyService);
+            printBalance("Zůstatek spořicí 2", savingsAccount1, currencyService);
+
+            try {
+                Thread.sleep(INTEREST_INTERVAL_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
     }
 
     private static void printBalance(String label, BankAccount account, CurrencyService currencyService) {

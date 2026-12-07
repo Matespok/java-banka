@@ -1,5 +1,7 @@
 package accounts.services;
 
+import java.util.ArrayList;
+
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
@@ -13,4 +15,7 @@ public interface IBankAccountService {
 
   BankAccount createCurrentAccount(AccountOwner owner, double overdraftLimit);
 
+  BankAccount createSavingsAccount(AccountOwner owner, double interest);
+
+  public ArrayList<BankAccount> getBankAccounts();
 }
