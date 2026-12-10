@@ -3,10 +3,15 @@ import com.google.inject.Inject;
 import accounts.BankAccount;
 import accounts.services.IBankAccountService;
 import currency.CurrencyService;
-import interests.InterestService;
+import interests.*;
+import notifiers.Notifier;
+import observers.Observer;
 import people.AccountOwner;
 import people.AccountOwnerFactory;
-import transfers.TransferService;
+import transfers.*;
+import transfers.events.listeners.LargeTransactionListener;
+import transfers.events.listeners.NotifierListener;
+import transfers.events.listeners.TransactionLogListener;
 
 public class App {
 
@@ -17,19 +22,24 @@ public class App {
     private final AccountOwnerFactory accountOwnerFactory;
     private final CurrencyService currencyService;
     private final InterestService interestService;
+    private final Notifier notifier;
 
     @Inject
     public App(IBankAccountService accountService, TransferService transferService,
             AccountOwnerFactory accountOwnerFactory, CurrencyService currencyService,
-            InterestService interestService) {
+            InterestService interestService, Notifier notifier) {
         this.accountService = accountService;
         this.transferService = transferService;
         this.accountOwnerFactory = accountOwnerFactory;
         this.currencyService = currencyService;
         this.interestService = interestService;
+        this.notifier = notifier;
     }
 
     public void run() {
+        transferService.subscribe(new TransactionLogListener());
+        transferService.subscribe(new NotifierListener(notifier));
+        transferService.subscribe(new LargeTransactionListener(1000));
         AccountOwner owner2 = new AccountOwner("Bela", "Kovacs"); // Before :D
         AccountOwner owner1 = accountOwnerFactory.createAccountOwner("Jánoš", "Kredenc"); // After
 

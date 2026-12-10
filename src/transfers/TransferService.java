@@ -9,15 +9,19 @@ import com.google.inject.Singleton;
 import accounts.BankAccount;
 import currency.CurrencyService;
 import notifiers.Notifier;
+import observers.Observer;
+import observers.Subject;
+import transfers.events.TransactionEvent;
 
 @Singleton
-public class TransferService {
+public class TransferService implements Subject {
 
   private final TransactionFactory factory;
   private final CurrencyService currencyService;
   private final Notifier notifier;
   private final TransferLoggerService transferLoggerService;
-  private final List<Transaction> transactions;
+  private final ArrayList<Transaction> transactions;
+  private ArrayList<Observer> observers;
 
   @Inject
   public TransferService(
@@ -30,6 +34,24 @@ public class TransferService {
     this.notifier = notifier;
     this.transferLoggerService = transferLoggerService;
     this.transactions = new ArrayList<>();
+    this.observers = new ArrayList<>();
+  }
+
+  @Override
+  public void subscribe(Observer observer) {
+    observers.add(observer);
+  }
+
+  @Override
+  public void unsubscribe(Observer observer) {
+    observers.remove(observer);
+  }
+
+  @Override
+  public void notifyObservant(TransactionEvent event) {
+    for (Observer observer : observers) {
+      observer.update(event);
+    }
   }
 
   public void transferMoney(double amount, BankAccount from, BankAccount to) {
@@ -45,8 +67,7 @@ public class TransferService {
       double convertedAmount = currencyService.convert(amount, from.getCurrency(), to.getCurrency());
       to.add(convertedAmount);
       recordTransaction(from, to, amount, TransactionType.TRANSFER);
-      notifier.notify(String.format("Transfer successful! (%.2f %s -> %.2f %s)",
-          amount, from.getCurrency(), convertedAmount, to.getCurrency()));
+      notifyObservant(new TransactionEvent(TransactionType.DEPOSIT, to, amount, to.getBalance()));
     } catch (ArithmeticException e) {
       notifier.notify("Transfer failed: " + e.getMessage());
     }
@@ -62,8 +83,8 @@ public class TransferService {
     }
     to.add(amount);
     recordTransaction(null, to, amount, TransactionType.DEPOSIT);
-    notifier.notify(String.format("Deposit successful! (+%.2f %s to %s, balance: %.2f %s)",
-        amount, to.getCurrency(), to.getAccountNumber(), to.getBalance(), to.getCurrency()));
+    notifyObservant(new TransactionEvent(TransactionType.DEPOSIT, to, amount, to.getBalance()));
+
   }
 
   public void withdraw(BankAccount from, double amount) {
@@ -77,8 +98,7 @@ public class TransferService {
     try {
       from.substract(amount);
       recordTransaction(from, null, amount, TransactionType.WITHDRAWAL);
-      notifier.notify(String.format("Withdrawal successful! (-%.2f %s from %s, balance: %.2f %s)",
-          amount, from.getCurrency(), from.getAccountNumber(), from.getBalance(), from.getCurrency()));
+      notifyObservant(new TransactionEvent(TransactionType.WITHDRAWAL, from, amount, from.getBalance()));
     } catch (ArithmeticException e) {
       notifier.notify("Withdrawal failed: " + e.getMessage());
     }
